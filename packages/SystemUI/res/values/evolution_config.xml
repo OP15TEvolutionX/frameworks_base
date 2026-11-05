@@ -83,4 +83,10 @@
 
     <!-- Notification counter -->
     <integer name="status_bar_notification_info_maxnum">999</integer>
+
+    <!-- Non-system apps whose custom tiles may use the two-zone control dialog
+         (org.evolution.qs.CONTROL_AUTHORITY), like system tiles. -->
+    <string-array name="config_twoZoneTilePackages" translatable="false">
+        <item>com.grapesapps.myheadset</item>
+    </string-array>
 </resources>
