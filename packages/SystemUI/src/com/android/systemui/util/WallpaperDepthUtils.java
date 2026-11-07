@@ -167,8 +167,15 @@ public class WallpaperDepthUtils {
                 mSpatialEffectController.attachBackgroundView(mLockScreenBackground);
                 mSpatialEffectController.attachSubjectView(mLockScreenSubject);
                 registerTunable();
+                // Adding a sibling while the parent dispatches attach shifts its
+                // children and the last one never gets attached; add it afterwards.
+                post(this::addLockScreenBackground);
+            }
+
+            private void addLockScreenBackground() {
                 ViewGroup parent = (ViewGroup) getParent();
-                if (parent != null && mLockScreenBackground.getParent() == null) {
+                if (isAttachedToWindow() && parent != null
+                        && mLockScreenBackground.getParent() == null) {
                     View scrimBehind = parent.findViewById(
                             com.android.systemui.res.R.id.scrim_behind);
                     int scrimIndex = parent.indexOfChild(scrimBehind);
