@@ -184,6 +184,9 @@ constructor(
     private val mShadeCarrierGroup: ShadeCarrierGroup = header.requireViewById(R.id.carrier_group)
     private val systemIconsHoverContainer: View =
         header.requireViewById(R.id.hover_system_icons_container)
+    // Shown by the ColorOS collapsed header only, see qqs_header_coloros.
+    private val colorOSNotificationSettings: View =
+        header.requireViewById(R.id.coloros_notification_settings)
 
     private var roundedCorners = 0
     private var cutout: DisplayCutout? = null
@@ -515,6 +518,7 @@ constructor(
 
         clock.addOnLayoutChangeListener(clockPivotListener)
         clock.setOnClickListener { launchClockActivity() }
+        colorOSNotificationSettings.setOnClickListener { launchNotificationSettings() }
 
         dumpManager.registerDumpable(this)
         configurationController.addCallback(configurationControllerListener)
@@ -537,6 +541,7 @@ constructor(
 
     override fun onViewDetached() {
         clock.setOnClickListener(null)
+        colorOSNotificationSettings.setOnClickListener(null)
         clock.removeOnLayoutChangeListener(clockPivotListener)
         privacyIconsController.chipVisibilityListener = null
         dumpManager.unregisterDumpable(this::class.java.simpleName)
@@ -567,6 +572,7 @@ constructor(
                     updateResources()
                     updateTransition()
                     updateCarrierGroupPadding()
+                    updateIgnoredSlots()
                 }
             }
 
@@ -602,6 +608,12 @@ constructor(
         )
     }
 
+    private fun launchNotificationSettings() {
+        activityStarter.postStartActivityDismissingKeyguard(
+            Intent(Settings.ACTION_NOTIFICATION_SETTINGS), 0
+        )
+    }
+
     @VisibleForTesting
     internal fun launchClockActivity() {
         if (nextAlarmIntent != null) {
@@ -615,7 +627,10 @@ constructor(
         // Use resources.getXml instead of passing the resource id due to bug b/205018300
         header
             .getConstraintSet(QQS_HEADER_CONSTRAINT)
-            .load(context, resources.getXml(R.xml.qqs_header))
+            .load(
+                context,
+                resources.getXml(if (colorOSStyle) R.xml.qqs_header_coloros else R.xml.qqs_header),
+            )
         header
             .getConstraintSet(QS_HEADER_CONSTRAINT)
             .load(
@@ -795,7 +810,11 @@ constructor(
 
     private fun updateIgnoredSlots() {
         // switching from QQS to QS state halfway through the transition
-        if (singleCarrier || (!largeScreenActive && qsExpandedFraction < 0.5)) {
+        // The ColorOS header shows the carrier row in both states, with its own signal icons.
+        if (
+            singleCarrier ||
+                (!largeScreenActive && qsExpandedFraction < 0.5 && !colorOSStyle)
+        ) {
             iconContainer.removeIgnoredSlots(carrierIconSlots)
         } else {
             iconContainer.addIgnoredSlots(carrierIconSlots)
