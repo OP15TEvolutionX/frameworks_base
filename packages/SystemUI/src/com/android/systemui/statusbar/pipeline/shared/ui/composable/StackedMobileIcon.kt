@@ -76,6 +76,9 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobil
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.ExclamationVerticalSpacing
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HorizontalPaddingFiveBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HorizontalPaddingFourBarsSp
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HdBadgeHeightSp
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HdBadgePaddingTopSp
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HdSlotFontSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconHeightSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconPaddingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconSpacingSp
@@ -146,6 +149,8 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
             }
         }
 
+        viewModel.hdSlot?.let { slot -> StackedHdBadge(slot = slot, color = contentColor) }
+
         StackedMobileIcon(
             viewModel = dualSim,
             color = contentColor,
@@ -161,6 +166,52 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
                 modifier = Modifier.height(height).offset(y = paddingTop),
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
+            )
+        }
+    }
+}
+
+/**
+ * The HD calling badge of the stacked icon, the one the single SIM icon shows. With [slot] 0 both
+ * SIMs have HD calling; otherwise only the SIM in that slot does, and its number sits at the top
+ * end of the badge, so the badge keeps its size and still tells which SIM is missing it.
+ */
+@Composable
+private fun StackedHdBadge(slot: Int, color: Color) {
+    val density = LocalDensity.current
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.height(with(density) { IconHeightSp.toDp() }),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_hd_calling),
+            contentDescription = null,
+            modifier =
+                Modifier.padding(top = with(density) { HdBadgePaddingTopSp.toDp() })
+                    .height(with(density) { HdBadgeHeightSp.toDp() }),
+            colorFilter = ColorFilter.tint(color, BlendMode.SrcIn),
+            contentScale = ContentScale.FillHeight,
+        )
+        if (slot > 0) {
+            androidx.compose.material3.Text(
+                text = slot.toString(),
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                style =
+                    androidx.compose.ui.text.TextStyle(
+                        fontSize = HdSlotFontSp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        lineHeight = HdSlotFontSp,
+                        platformStyle =
+                            androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                        lineHeightStyle =
+                            androidx.compose.ui.text.style.LineHeightStyle(
+                                alignment =
+                                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Top,
+                                trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                            ),
+                    ),
             )
         }
     }
@@ -436,6 +487,11 @@ private object StackedMobileIconDimensions {
     val RatIndicatorPaddingSp = 4.sp // 6.sp total between RAT and bars
     val RoamingIconHeightSp = 10.sp
     val RoamingIconPaddingTopSp = 1.sp
+
+    // HD calling badge, as the single SIM icon has it (mobile_hd), and the number of its SIM
+    val HdBadgeHeightSp = 8.sp
+    val HdBadgePaddingTopSp = 1.sp
+    val HdSlotFontSp = 5.5.sp
 
     // Exclamation cutout dimensions
     val ExclamationCutoutRadiusSp = 5.sp

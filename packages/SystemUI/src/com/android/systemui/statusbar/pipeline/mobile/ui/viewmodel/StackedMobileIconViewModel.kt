@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.content.Context
+import android.telephony.SubscriptionManager
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
@@ -51,6 +52,14 @@ interface StackedMobileIconViewModel : Activatable {
     val mobileContext: Context?
     val isRoamingVisible: Boolean
     val isIconVisible: Boolean
+
+    /**
+     * The HD calling badge (VoLTE/VoNR) of the two SIMs: null to hide it, 0 when both show HD, or
+     * the 1-based slot of the only SIM that does. Each SIM follows its own HD rules, so one that is
+     * force hidden or on VoWiFi shows none.
+     */
+    val hdSlot: Int?
+        get() = null
 
     fun interface Factory {
         fun create(): StackedMobileIconViewModel
@@ -206,6 +215,25 @@ constructor(
                 initialValue = false,
             )
             .hydratedStateOf(initialValue = false)
+
+    override val hdSlot: Int? by
+        flowIfIconIsVisible(
+                iconViewModelFlow.flatMapLatest { viewModels ->
+                    val showHd = viewModels.map { vm -> vm.showHd.map { vm.subscriptionId to it } }
+                    combine(showHd) { subs ->
+                        val hd = subs.filter { it.second }
+                        when {
+                            hd.isEmpty() -> null
+                            hd.size == subs.size -> 0
+                            else ->
+                                SubscriptionManager.getSlotIndex(hd.first().first)
+                                    .takeIf { it != SubscriptionManager.INVALID_SIM_SLOT_INDEX }
+                                    ?.plus(1)
+                        }
+                    }
+                }
+            )
+            .hydratedStateOf(initialValue = null)
 
     override val isIconVisible: Boolean by
         _isIconVisible
