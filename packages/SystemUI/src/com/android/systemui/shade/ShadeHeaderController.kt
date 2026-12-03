@@ -403,11 +403,12 @@ constructor(
 
     fun updateQsHeaderClockDateVisibility() {
         if (qsClockStyle != 0) {
-            val color = Color.TRANSPARENT
-            val colorStateList = ColorStateList.valueOf(color)
+            val colorStateList = ColorStateList.valueOf(Color.TRANSPARENT)
             clock.setTextColor(colorStateList)
             date.setTextColor(colorStateList)
-        }  
+        } else {
+            updateColors()
+        }
     }
 
     override fun onInit() {
