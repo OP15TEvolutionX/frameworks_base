@@ -22,6 +22,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
@@ -63,7 +64,17 @@ class CustomClockViewStub @JvmOverloads constructor(
         }
         if (clockStyle != 0) {
             currentClockView = LayoutInflater.from(context).inflate(layoutResId, this, false)
-            addView(currentClockView)
+            // The stub wraps the clock and the header centers it on its row, so a clock taller
+            // than the row spills over both of its edges evenly. Keep the clock centered in the
+            // stub too while the header gives it a fixed height.
+            addView(
+                currentClockView,
+                LayoutParams(
+                    LayoutParams.WRAP_CONTENT,
+                    LayoutParams.WRAP_CONTENT,
+                    Gravity.START or Gravity.CENTER_VERTICAL,
+                ),
+            )
         }
         visibility = if (clockStyle == 0) View.GONE else View.VISIBLE
         currentClockView?.visibility = if (clockStyle == 0) View.GONE else View.VISIBLE
